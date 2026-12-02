@@ -8,14 +8,14 @@ import { openInlineEditor, closeInlineEditor, repositionInlineEditor } from './u
 import { withField, sameFieldValue, mergeFormChanges } from './lib/device.js';
 import { CATEGORIES, STATUSES } from './lib/constants.js';
 import { ValidationError, DuplicateSerialError } from './lib/errors.js';
-import { filterDevices, summarize, sortDevices, distinctValues, modelsForProduct, pendingReturns } from './lib/filters.js';
+import { filterDevices, summarize, sortDevices, distinctValues, modelsForProduct, pendingReturns, pendingRenewals } from './lib/filters.js';
 import { todayISO } from './lib/dates.js';
 import { esc } from './lib/html.js';
 import { $, toast, errorMessage, openDialog, closeDialog, setBusy } from './ui/dom.js';
 import { initTheme, toggleTheme } from './ui/theme.js';
 import { renderLogin, renderNoAccess, renderError } from './ui/screens.js';
 import { deviceFieldsHTML, readDeviceFields, showFormError, hideFormError } from './ui/form.js';
-import { renderSummary, renderPending, renderToolbar, syncToolbar, renderTable } from './ui/list.js';
+import { renderSummary, renderHighlight, renderToolbar, syncToolbar, renderTable } from './ui/list.js';
 import { exportCSV } from './ui/export.js';
 import { renderBulkBar, openBulkDialog } from './ui/bulk.js';
 import { openAccessDialog } from './ui/access.js';
@@ -29,7 +29,8 @@ const state = {
   filters: { ...EMPTY_FILTERS },
   sort: { key: 'dueDate', dir: 'asc' },
   selected: new Set(),
-  pendingSelected: new Set(), // selección dentro del recuadro "Por devolver"
+  // Selección dentro de los recuadros destacados "Por devolver" y "Por renovar".
+  highlightSelected: { returns: new Set(), renewals: new Set() },
   panelId: null,
   panelSig: null,
   panelApi: null,
@@ -121,7 +122,8 @@ function renderShell() {
     </header>
     <main class="main">
       <section id="summary" class="summary"></section>
-      <section id="pending" class="pending" hidden></section>
+      <section id="hl-returns" class="pending pending-returns" hidden></section>
+      <section id="hl-renewals" class="pending pending-renewals" hidden></section>
       <section id="toolbar" class="toolbar"></section>
       <section id="bulkbar" class="bulkbar" hidden></section>
       <div class="table-wrap"><table id="table" class="table"></table></div>
@@ -138,30 +140,42 @@ function renderShell() {
   $('#btn-logout').onclick = () => logout();
 }
 
+const HIGHLIGHTS = [
+  { key: 'returns', el: '#hl-returns', list: pendingReturns, title: 'Por devolver', actionLabel: 'Marcar como devueltos', action: 'devuelto' },
+  { key: 'renewals', el: '#hl-renewals', list: pendingRenewals, title: 'Por renovar', actionLabel: 'Marcar como renovados', action: 'renovado' },
+];
+
+function renderHighlights(today) {
+  for (const h of HIGHLIGHTS) {
+    const devices = h.list(state.devices);
+    const ids = new Set(devices.map((d) => d.id));
+    const sel = state.highlightSelected[h.key];
+    // Descartar de la selección los que ya no tienen ese estado.
+    for (const id of sel) if (!ids.has(id)) sel.delete(id);
+    renderHighlight($(h.el), devices, { today, isAdmin: isAdmin(), selected: sel }, h, {
+      onOpen: openPanel,
+      onSelect: (id, on) => {
+        if (on) sel.add(id); else sel.delete(id);
+        renderMain();
+      },
+      onSelectAll: (on) => {
+        state.highlightSelected[h.key] = on ? new Set(ids) : new Set();
+        renderMain();
+      },
+      onAction: () => runBulk(h.action, [...sel], (left) => {
+        state.highlightSelected[h.key] = new Set(left);
+      }),
+    });
+  }
+}
+
 function renderMain() {
   const today = todayISO();
   renderSummary($('#summary'), summarize(state.devices, today), state.filters.quick, (quick) => {
     state.filters.quick = quick;
     renderMain();
   });
-  const pending = pendingReturns(state.devices);
-  // Descartar de la selección los que ya no están "Por devolver".
-  const pendingIds = new Set(pending.map((d) => d.id));
-  for (const id of state.pendingSelected) if (!pendingIds.has(id)) state.pendingSelected.delete(id);
-  renderPending($('#pending'), pending, { today, isAdmin: isAdmin(), selected: state.pendingSelected }, {
-    onOpen: openPanel,
-    onSelect: (id, on) => {
-      if (on) state.pendingSelected.add(id); else state.pendingSelected.delete(id);
-      renderMain();
-    },
-    onSelectAll: (on) => {
-      state.pendingSelected = on ? new Set(pendingIds) : new Set();
-      renderMain();
-    },
-    onMarkReturned: () => runBulk('devuelto', [...state.pendingSelected], (left) => {
-      state.pendingSelected = new Set(left);
-    }),
-  });
+  renderHighlights(today);
   syncToolbar($('#toolbar'), state.filters, distinctValues(state.devices, 'owner'), distinctValues(state.devices, 'location'));
   const rows = visibleRows();
   renderTable($('#table'), rows, { sort: state.sort, selected: state.selected, isAdmin: isAdmin(), today }, {

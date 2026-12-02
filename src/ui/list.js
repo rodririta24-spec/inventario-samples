@@ -23,9 +23,10 @@ export function renderSummary(el, summary, active, onPick) {
   el.querySelectorAll('[data-quick]').forEach((b) => (b.onclick = () => onPick(b.dataset.quick === active ? '' : b.dataset.quick)));
 }
 
-// Recuadro destacado con los equipos "Por devolver" (independiente de los filtros de la tabla).
-// ctx: { today, isAdmin, selected }; handlers: { onOpen(id), onSelect(id, on), onSelectAll(on), onMarkReturned() }
-export function renderPending(el, devices, ctx, handlers) {
+// Recuadro destacado con los equipos de un estado (independiente de los filtros de la tabla).
+// ctx: { today, isAdmin, selected }; opts: { title, actionLabel };
+// handlers: { onOpen(id), onSelect(id, on), onSelectAll(on), onAction() }
+export function renderHighlight(el, devices, ctx, opts, handlers) {
   const { today, isAdmin, selected } = ctx;
   el.hidden = devices.length === 0;
   if (!devices.length) {
@@ -37,11 +38,11 @@ export function renderPending(el, devices, ctx, handlers) {
   const meta = (label, value) => (value ? `<span><span class="muted">${label}</span> ${esc(value)}</span>` : '');
   el.innerHTML = `
     <div class="pending-top">
-      <h2 class="pending-title">Por devolver <span class="pending-count">${devices.length}</span></h2>
+      <h2 class="pending-title">${esc(opts.title)} <span class="pending-count">${devices.length}</span></h2>
       ${isAdmin ? `<div class="pending-actions">
-        <label class="check"><input type="checkbox" id="pending-all" ${allSelected ? 'checked' : ''}> Seleccionar todos</label>
-        <button type="button" class="btn btn-primary" id="pending-return" ${count ? '' : 'disabled'}>
-          Marcar como devueltos${count ? ` (${count})` : ''}
+        <label class="check"><input type="checkbox" class="pending-all" ${allSelected ? 'checked' : ''}> Seleccionar todos</label>
+        <button type="button" class="btn btn-primary pending-action" ${count ? '' : 'disabled'}>
+          ${esc(opts.actionLabel)}${count ? ` (${count})` : ''}
         </button>
       </div>` : ''}
     </div>
@@ -78,8 +79,8 @@ export function renderPending(el, devices, ctx, handlers) {
     };
   });
   el.querySelectorAll('.pending-check').forEach((cb) => (cb.onchange = () => handlers.onSelect(cb.dataset.sel, cb.checked)));
-  el.querySelector('#pending-all')?.addEventListener('change', (e) => handlers.onSelectAll(e.target.checked));
-  el.querySelector('#pending-return')?.addEventListener('click', handlers.onMarkReturned);
+  el.querySelector('.pending-all')?.addEventListener('change', (e) => handlers.onSelectAll(e.target.checked));
+  el.querySelector('.pending-action')?.addEventListener('click', handlers.onAction);
 }
 
 export function renderToolbar(el, onChange) {

@@ -1,7 +1,7 @@
 :root {
   --bg: #f5f6f8; --surface: #ffffff; --surface-2: #eef0f4; --border: #dfe3ea;
   --text: #1b2130; --muted: #6a7284; --primary: #2f6fec; --primary-text: #ffffff;
-  --danger: #d14343; --ok: #1d8f4e; --warn: #b07800;
+  --danger: #d14343; --ok: #1d8f4e; --warn: #b07800; --purple: #7c4dcc;
   --ok-bg: #e2f5ea; --warn-bg: #fff2cf; --danger-bg: #fde5e5; --neutral-bg: #eceef2;
   --shadow: 0 1px 3px rgba(16, 24, 40, .08); --radius: 10px;
   color-scheme: light;
@@ -10,7 +10,7 @@
   :root:not([data-theme="light"]) {
     --bg: #101318; --surface: #191e26; --surface-2: #222934; --border: #2d3541;
     --text: #e5e8ee; --muted: #959eae; --primary: #5b8ff9; --primary-text: #0b1020;
-    --danger: #f07070; --ok: #4cc483; --warn: #e2b13c;
+    --danger: #f07070; --ok: #4cc483; --warn: #e2b13c; --purple: #b392f0;
     --ok-bg: #15321f; --warn-bg: #382d10; --danger-bg: #3b1b1b; --neutral-bg: #262d38;
     --shadow: 0 1px 3px rgba(0, 0, 0, .4);
     color-scheme: dark;
@@ -19,7 +19,7 @@
 :root[data-theme="dark"] {
   --bg: #101318; --surface: #191e26; --surface-2: #222934; --border: #2d3541;
   --text: #e5e8ee; --muted: #959eae; --primary: #5b8ff9; --primary-text: #0b1020;
-  --danger: #f07070; --ok: #4cc483; --warn: #e2b13c;
+  --danger: #f07070; --ok: #4cc483; --warn: #e2b13c; --purple: #b392f0;
   --ok-bg: #15321f; --warn-bg: #382d10; --danger-bg: #3b1b1b; --neutral-bg: #262d38;
   --shadow: 0 1px 3px rgba(0, 0, 0, .4);
   color-scheme: dark;
@@ -67,15 +67,16 @@ label.block { margin-top: 12px; }
 .stat-por_vencer .stat-value { color: var(--warn); }
 .stat-vencido .stat-value { color: var(--danger); }
 
-.pending { background: color-mix(in srgb, var(--warn) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border)); border-left: 4px solid var(--warn); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px 14px; margin-bottom: 14px; }
+.pending { --accent: var(--warn); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-left: 4px solid var(--accent); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px 14px; margin-bottom: 14px; }
 .pending[hidden] { display: none; }
+.pending-renewals { --accent: var(--purple); }
 .pending-top { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 10px; }
 .pending-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .pending-title { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; }
-.pending-count { background: var(--warn); color: var(--surface); border-radius: 999px; padding: 0 8px; font-size: 12px; line-height: 20px; }
+.pending-count { background: var(--accent); color: var(--surface); border-radius: 999px; padding: 0 8px; font-size: 12px; line-height: 20px; }
 .pending-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .pending-item { display: flex; flex-direction: column; gap: 4px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; min-width: 0; }
-.pending-item:hover { border-color: var(--warn); }
+.pending-item:hover { border-color: var(--accent); }
 .pending-item.selected { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
 .pending-check { margin: 0; flex: none; width: 16px; height: 16px; cursor: pointer; }
 .pending-item:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
@@ -110,6 +111,7 @@ label.block { margin-top: 12px; }
 .pill-asignado { background: color-mix(in srgb, var(--primary) 18%, transparent); }
 .pill-perdido, .pill-no_return { background: var(--danger-bg); color: var(--danger); }
 .pill-devuelto { color: var(--muted); }
+.pill-por_renovar { background: color-mix(in srgb, var(--purple) 16%, transparent); color: var(--purple); font-weight: 600; }
 .pill-por_devolver { background: var(--warn-bg); color: var(--warn); font-weight: 600; }
 .due-vigente { background: var(--ok-bg); color: var(--ok); }
 .due-por_vencer { background: var(--warn-bg); color: var(--warn); }

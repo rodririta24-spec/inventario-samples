@@ -13,13 +13,18 @@ const ACTIONS = {
     input: (s) => `<label class="block">Nueva locación (vacío = sin locación)<input name="bulkValue" list="dl-bulk" autocomplete="off"></label>${datalistHTML('dl-bulk', s.location)}` },
   devuelto: { button: 'Marcar devuelto', title: 'Marcar como devuelto', field: 'status', fixed: 'devuelto',
     input: () => '<p>La fecha de devolución se completa sola con la de hoy.</p>' },
+  // Usada desde el recuadro "Por renovar" (no aparece en la barra de acciones en lote).
+  renovado: { button: 'Marcar renovado', title: 'Marcar como renovados', inBar: false,
+    input: () => `<label class="block">Renovado hasta<input type="date" name="bulkValue" required></label>
+      <label class="block">Nuevo estado<select name="bulkStatus">${optionsHTML(STATUSES.filter((s) => s.value !== 'por_renovar'), 'asignado')}</select></label>`,
+    patch: (form) => ({ dueDate: form.elements.namedItem('bulkValue').value, status: form.elements.namedItem('bulkStatus').value }) },
 };
 
 export function renderBulkBar(el, count, onAction, hidden = 0) {
   el.hidden = count === 0;
   if (!count) { el.innerHTML = ''; return; }
   el.innerHTML = `<span><strong>${count}</strong> seleccionado(s)${hidden ? ` (${hidden} ocultos por filtros)` : ''}</span>
-    ${Object.entries(ACTIONS).map(([k, a]) => `<button class="btn" data-act="${k}">${a.button}</button>`).join('')}
+    ${Object.entries(ACTIONS).filter(([, a]) => a.inBar !== false).map(([k, a]) => `<button class="btn" data-act="${k}">${a.button}</button>`).join('')}
     <button class="btn btn-ghost" data-act="clear">Quitar selección</button>`;
   el.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => onAction(b.dataset.act)));
 }
@@ -42,10 +47,10 @@ export function openBulkDialog(action, count, suggestions, onSubmit) {
   const form = dlg.querySelector('#bulk-form');
   form.onsubmit = async (e) => {
     e.preventDefault();
-    const value = a.fixed ?? form.elements.namedItem('bulkValue').value.trim();
+    const patch = a.patch ? a.patch(form) : { [a.field]: a.fixed ?? form.elements.namedItem('bulkValue').value.trim() };
     setBusy(form, true);
     try {
-      await onSubmit({ [a.field]: value }, form.elements.namedItem('note').value.trim());
+      await onSubmit(patch, form.elements.namedItem('note').value.trim());
       closeDialog();
     } catch (err) {
       showFormError(form, err);

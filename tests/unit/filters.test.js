@@ -70,3 +70,15 @@ describe('pendingReturns', () => {
     expect(pendingReturns(devices).map((d) => d.id)).toEqual(['d', 'c', 'a']);
   });
 });
+
+describe('pendingRenewals', () => {
+  it('devuelve solo los "por_renovar", ordenados por vencimiento', async () => {
+    const { pendingRenewals } = await import('../../src/lib/filters.js');
+    const devices = [
+      { id: 'a', status: 'por_renovar', dueDate: '2027-01-10' },
+      { id: 'b', status: 'por_devolver', dueDate: '2026-01-01' },
+      { id: 'c', status: 'por_renovar', dueDate: '2026-12-05' },
+    ];
+    expect(pendingRenewals(devices).map((d) => d.id)).toEqual(['c', 'a']);
+  });
+});

@@ -35,10 +35,13 @@ export function summarize(devices, today) {
   return Object.fromEntries(Object.entries(QUICK).map(([k, fn]) => [k, devices.filter((d) => fn(d, today)).length]));
 }
 
-// Equipos marcados "Por devolver", ordenados por vencimiento (los sin fecha al final).
-export function pendingReturns(devices) {
-  return sortDevices(devices.filter((d) => d.status === 'por_devolver'), 'dueDate');
+// Equipos con un estado dado, ordenados por vencimiento (los sin fecha al final).
+export function withStatusByDue(devices, status) {
+  return sortDevices(devices.filter((d) => d.status === status), 'dueDate');
 }
+
+export const pendingReturns = (devices) => withStatusByDue(devices, 'por_devolver');
+export const pendingRenewals = (devices) => withStatusByDue(devices, 'por_renovar');
 
 export function sortDevices(devices, key, dir = 'asc') {
   const sign = dir === 'desc' ? -1 : 1;
